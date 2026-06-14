@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Brain Dump</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f5f4f0;
+      color: #1a1a1a;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      color: #666;
+      margin-top: 6px;
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 28px;
+      width: 100%;
+      max-width: 680px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+      margin-bottom: 20px;
+    }
+
+    .card label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #888;
+      margin-bottom: 8px;
+    }
+
+    .api-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .api-row input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-family: monospace;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .api-row input:focus { border-color: #5b5ef4; }
+
+    .api-row button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      background: #e8e8e8;
+      color: #444;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .api-row button:hover { background: #ddd; }
+
+    .api-status {
+      font-size: 0.8rem;
+      margin-top: 8px;
+      color: #888;
+    }
+
+    .api-status.ok { color: #2e9e6b; }
+    .api-status.err { color: #d93535; }
+
+    textarea {
+      width: 100%;
+      min-height: 180px;
+      padding: 14px;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: inherit;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.15s;
+      line-height: 1.6;
+      color: #1a1a1a;
+    }
+
+    textarea:focus { border-color: #5b5ef4; }
+    textarea::placeholder { color: #bbb; }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      padding: 13px;
+      background: #5b5ef4;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .btn-primary:hover:not(:disabled) { background: #4a4de0; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-clear {
+      padding: 13px 18px;
+      background: #f0f0f0;
+      color: #555;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-clear:hover { background: #e5e5e5; }
+
+    #output { display: none; }
+
+    .section-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-title .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .actions-dot { background: #f4845b; }
+    .notes-dot { background: #5b5ef4; }
+    .questions-dot { background: #2e9e6b; }
+
+    ul.items {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    ul.items li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #fafafa;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      border: 1px solid #f0f0f0;
+    }
+
+    ul.items li input[type="checkbox"] {
+      margin-top: 3px;
+      accent-color: #5b5ef4;
+      flex-shrink: 0;
+    }
+
+    ul.items li span { flex: 1; }
+
+    .spinner {
+      display: none;
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 0 auto;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading .spinner { display: inline-block; }
+    .loading .btn-text { display: none; }
+
+    .error-msg {
+      color: #d93535;
+      font-size: 0.9rem;
+      margin-top: 10px;
+    }
+
+    .copy-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 6px;
+    }
+
+    .copy-btn {
+      font-size: 0.78rem;
+      color: #888;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .copy-btn:hover { background: #f0f0f0; color: #444; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🧠 Daily Brain Dump</h1>
+  <p>Pour out your thoughts. Get back clarity.</p>
+</header>
+
+<div class="card" id="api-card">
+  <label>Anthropic API Key</label>
+  <div class="api-row">
+    <input type="password" id="api-key" placeholder="sk-ant-..." autocomplete="off" />
+    <button onclick="saveKey()">Save</button>
+  </div>
+  <div class="api-status" id="api-status">Key is stored in memory only — never sent anywhere except Anthropic.</div>
+</div>
+
+<div class="card">
+  <label>What's on your mind?</label>
+  <textarea id="dump" placeholder="Just write freely... tasks you need to do, things you're worried about, random ideas, half-finished thoughts, things you don't want to forget. Don't edit yourself — that's what I'm here for."></textarea>
+  <div id="error-msg" class="error-msg"></div>
+  <div class="actions">
+    <button class="btn-primary" id="organize-btn" onclick="organize()">
+      <span class="btn-text">Organize my thoughts</span>
+      <span class="spinner"></span>
+    </button>
+    <button class="btn-clear" onclick="clearAll()">Clear</button>
+  </div>
+</div>
+
+<div class="card" id="output">
+  <div id="actions-section" style="display:none; margin-bottom: 24px;">
+    <div class="section-title"><span class="dot actions-dot"></span> Action Items</div>
+    <ul class="items" id="actions-list"></ul>
+  </div>
+
+  <div id="notes-section" style="display:none; margin-bottom: 24px;">
+    <div class="section-title"><span class="dot notes-dot"></span> Notes & Ideas</div>
+    <ul class="items" id="notes-list"></ul>
+  </div>
+
+  <div id="questions-section" style="display:none;">
+    <div class="section-title"><span class="dot questions-dot"></span> Open Questions</div>
+    <ul class="items" id="questions-list"></ul>
+  </div>
+
+  <div class="copy-row">
+    <button class="copy-btn" onclick="copyResults()">Copy as text</button>
+  </div>
+</div>
+
+<script>
+  let apiKey = localStorage.getItem('brain-dump-key') || '';
+
+  window.onload = () => {
+    if (apiKey) {
+      document.getElementById('api-key').value = apiKey;
+      document.getElementById('api-status').textContent = '✓ Key loaded from local storage.';
+      document.getElementById('api-status').className = 'api-status ok';
+    }
+  };
+
+  function saveKey() {
+    const val = document.getElementById('api-key').value.trim();
+    if (!val.startsWith('sk-ant-')) {
+      document.getElementById('api-status').textContent = 'That doesn\'t look like an Anthropic key (should start with sk-ant-).';
+      document.getElementById('api-status').className = 'api-status err';
+      return;
+    }
+    apiKey = val;
+    localStorage.setItem('brain-dump-key', val);
+    document.getElementById('api-status').textContent = '✓ Saved to local storage.';
+    document.getElementById('api-status').className = 'api-status ok';
+  }
+
+  async function organize() {
+    const text = document.getElementById('dump').value.trim();
+    const errEl = document.getElementById('error-msg');
+    errEl.textContent = '';
+
+    if (!apiKey) {
+      errEl.textContent = 'Please enter and save your Anthropic API key first.';
+      return;
+    }
+    if (!text) {
+      errEl.textContent = 'Write something first!';
+      return;
+    }
+
+    const btn = document.getElementById('organize-btn');
+    btn.disabled = true;
+    btn.classList.add('loading');
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true',
+        },
+        body: JSON.stringify({
+          model: 'claude-haiku-4-5-20251001',
+          max_tokens: 1024,
+          messages: [{
+            role: 'user',
+            content: `You are a personal productivity assistant. The user has done a "brain dump" — they've written everything on their mind without filtering. Your job is to organize it into three clean categories.
+
+Return ONLY valid JSON with this exact structure (no markdown, no explanation):
+{
+  "actions": ["string", ...],
+  "notes": ["string", ...],
+  "questions": ["string", ...]
+}
+
+- "actions": concrete tasks or things to do (be specific and actionable)
+- "notes": information, ideas, reminders, or things to remember that aren't tasks
+- "questions": things they're uncertain about or need to figure out
+
+Keep items concise (one sentence each). Combine duplicates. Ignore filler words. If a category is empty, use an empty array.
+
+Brain dump:
+${text}`
+          }]
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error?.message || `API error ${res.status}`);
+      }
+
+      const data = await res.json();
+      const raw = data.content[0].text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+      const parsed = JSON.parse(raw);
+      renderResults(parsed);
+
+    } catch (e) {
+      errEl.textContent = 'Error: ' + e.message;
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('loading');
+    }
+  }
+
+  function renderResults({ actions = [], notes = [], questions = [] }) {
+    const outputEl = document.getElementById('output');
+    outputEl.style.display = 'block';
+
+    renderSection('actions-section', 'actions-list', actions, true);
+    renderSection('notes-section', 'notes-list', notes, false);
+    renderSection('questions-section', 'questions-list', questions, false);
+
+    outputEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function renderSection(sectionId, listId, items, checkboxes) {
+    const section = document.getElementById(sectionId);
+    const list = document.getElementById(listId);
+    list.innerHTML = '';
+    if (items.length === 0) {
+      section.style.display = 'none';
+      return;
+    }
+    section.style.display = 'block';
+    items.forEach(item => {
+      const li = document.createElement('li');
+      if (checkboxes) {
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.onchange = () => li.style.opacity = cb.checked ? '0.4' : '1';
+        li.appendChild(cb);
+      }
+      const span = document.createElement('span');
+      span.textContent = item;
+      li.appendChild(span);
+      list.appendChild(li);
+    });
+  }
+
+  function clearAll() {
+    document.getElementById('dump').value = '';
+    document.getElementById('error-msg').textContent = '';
+    document.getElementById('output').style.display = 'none';
+  }
+
+  function copyResults() {
+    const lines = [];
+    const sections = [
+      { label: 'ACTION ITEMS', id: 'actions-list' },
+      { label: 'NOTES & IDEAS', id: 'notes-list' },
+      { label: 'OPEN QUESTIONS', id: 'questions-list' },
+    ];
+    sections.forEach(({ label, id }) => {
+      const items = [...document.querySelectorAll(`#${id} li span`)].map(s => s.textContent);
+      if (items.length) {
+        lines.push(label);
+        items.forEach(t => lines.push('• ' + t));
+        lines.push('');
+      }
+    });
+    navigator.clipboard.writeText(lines.join('\n')).then(() => {
+      const btn = document.querySelector('.copy-btn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy as text', 2000);
+    });
+  }
+</script>
+</body>
+</html>
